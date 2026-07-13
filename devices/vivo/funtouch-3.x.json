@@ -1,0 +1,123 @@
+{
+  "$schema": "../schema.json",
+  "id": "vivo/funtouch-3.x",
+  "name": "vivo — Funtouch OS 3.x",
+  "description": "Funtouch OS 3.x (Android 6.0–9.0). Covers the vivo X9 class of device, which is the case that motivated this project: the ROM kills WhatsApp's process in the background, WhatsApp's anti-abuse side reads the resulting behaviour as abuse, and the account gets banned.",
+  "priority": 10,
+
+  "sources": [
+    {
+      "what": "Autostart ComponentName and its fallback chain, taken from the AutoStarter library's vivo map",
+      "url": "https://github.com/judemanutd/AutoStarter",
+      "verifiedOn": null
+    },
+    {
+      "what": "vivo_high_power_bg_limit — NOT confirmed on a real Funtouch 3.x device. Carried over from PLAN.md §4 and marked optional until someone verifies it exists. See the action's notes.",
+      "verifiedOn": null
+    }
+  ],
+
+  "match": {
+    "manufacturer": "vivo",
+    "romProp": "ro.vivo.os.version",
+    "romRange": [">=3.0", "<4.0"],
+    "sdkRange": [23, 28]
+  },
+
+  "actions": [
+    {
+      "id": "battery-whitelist",
+      "title": "Let WhatsApp run when the screen is off",
+      "description": "Exempts WhatsApp from Android's own Doze battery optimization. Standard Android, no privilege needed — the user taps 'Allow' on a system dialog.",
+      "tier": "intent",
+      "type": "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+      "verify": "powermanager.isIgnoring",
+      "risk": "low"
+    },
+
+    {
+      "id": "deviceidle-whitelist",
+      "title": "Add WhatsApp to the Doze exemption list",
+      "description": "The same exemption as above, applied directly. Belt and braces: on these ROMs the system dialog sometimes reports success while the whitelist stays empty, and this is the one we can actually verify.",
+      "tier": "shizuku|adb",
+      "type": "DEVICE_IDLE_WHITELIST",
+      "commands": [
+        "dumpsys deviceidle whitelist +com.whatsapp"
+      ],
+      "verify": "deviceidle.query",
+      "verifyArgs": {
+        "package": "com.whatsapp",
+        "expect": "whitelisted"
+      },
+      "sdkRange": [23, 28],
+      "risk": "low"
+    },
+
+    {
+      "id": "appops-background",
+      "title": "Allow WhatsApp to run in the background",
+      "description": "Clears Android's background execution limits for WhatsApp.",
+      "tier": "shizuku|adb",
+      "type": "APPOPS_SET",
+      "commands": [
+        "cmd appops set com.whatsapp RUN_IN_BACKGROUND allow",
+        "cmd appops set com.whatsapp RUN_ANY_IN_BACKGROUND allow"
+      ],
+      "verify": "appops.query",
+      "verifyArgs": {
+        "package": "com.whatsapp",
+        "op": "RUN_ANY_IN_BACKGROUND",
+        "expect": "allow"
+      },
+      "sdkRange": [26, 28],
+      "risk": "low",
+      "notes": "Deliberately separate from deviceidle-whitelist and deliberately gated to API 26+. RUN_IN_BACKGROUND and RUN_ANY_IN_BACKGROUND arrived with Oreo's background execution limits, and `cmd` does not exist on API 23 at all. Lumping these two actions together — as PLAN.md §4 does — means the whole action fails on the vivo X9 (API 23), which is the exact device this playbook exists for."
+    },
+
+    {
+      "id": "vivo-autostart",
+      "title": "Turn on Autostart for WhatsApp",
+      "description": "Funtouch's own background launch manager. Without this, the ROM stops WhatsApp from starting after a reboot or after it gets killed — and no amount of Android-level configuration overrides it. There is no API to read this back, so the user confirms it against a screenshot.",
+      "tier": "manual-assisted",
+      "type": "OPEN_COMPONENT",
+      "intent": {
+        "component": "com.vivo.permissionmanager/.activity.BgStartUpManagerActivity",
+        "fallbackComponents": [
+          "com.iqoo.secure/.ui.phoneoptimize.AddWhiteListActivity",
+          "com.vivo.permissionmanager/.activity.PurviewTabActivity",
+          "com.iqoo.secure/.safeguard.PurviewTabActivity"
+        ]
+      },
+      "guide": "guides/vivo/funtouch3/autostart/",
+      "verify": "user-confirm",
+      "risk": "low",
+      "notes": "The component chain moves between Funtouch builds. If every entry throws ActivityNotFoundException the engine falls back to OPEN_APP_DETAILS and the guide walks the user there by hand."
+    },
+
+    {
+      "id": "vivo-highbg-limit",
+      "title": "Stop Funtouch from throttling WhatsApp's background power use",
+      "description": "Writes a proprietary Funtouch system setting. Reversible: the previous value is recorded before the write, and `keepwa revert` puts it back.",
+      "tier": "adb",
+      "type": "SETTINGS_WRITE",
+      "commands": [
+        "settings put system vivo_high_power_bg_limit 0"
+      ],
+      "undo": {
+        "read": "settings get system vivo_high_power_bg_limit",
+        "restore": "settings put system vivo_high_power_bg_limit {previous}"
+      },
+      "verify": "settings.query",
+      "verifyArgs": {
+        "namespace": "system",
+        "key": "vivo_high_power_bg_limit",
+        "expect": "0"
+      },
+      "risk": "medium",
+      "optional": true,
+      "notes": "UNVERIFIED. This setting key comes from PLAN.md §4 and has not been confirmed to exist on a real Funtouch 3.x device. It is marked optional so that a device where the key does not exist reports as remediated-with-a-pending-extra rather than as a failure. Confirm it in Phase 0 (#8) and either promote it or delete it — do not leave a setting we cannot prove in a playbook we tell people to trust."
+    }
+  ],
+
+  "notes": "Verification order matters: apply the tiers that can be machine-verified first, so that when the user is finally asked to confirm the manual autostart step, everything else is already known-good and a survival failure afterwards points at exactly one suspect."
+}

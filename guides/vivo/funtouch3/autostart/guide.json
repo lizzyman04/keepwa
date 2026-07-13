@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../schema.json",
+  "id": "vivo/funtouch3/autostart",
+  "status": "draft",
+  "romVersions": [],
+
+  "steps": [
+    {
+      "key": "open-imanager",
+      "text": {
+        "en": "Open i Manager (the app with the blue shield icon). If the button below opened the right screen already, skip to the next step.",
+        "pt": "Abra o i Manager (o app com o ícone de escudo azul). Se o botão acima já abriu a tela certa, passe para o próximo passo."
+      }
+    },
+    {
+      "key": "open-app-manager",
+      "text": {
+        "en": "Tap 'App manager', then 'Autostart manager'. On some Funtouch builds it is called 'Background high power consumption' instead — both lead to the same list.",
+        "pt": "Toque em 'Gestor de apps' e depois em 'Gestor de início automático'. Em algumas versões do Funtouch chama-se 'Consumo elevado em segundo plano' — ambos levam à mesma lista."
+      }
+    },
+    {
+      "key": "enable-whatsapp",
+      "text": {
+        "en": "Find WhatsApp in the list and turn its switch ON.",
+        "pt": "Encontre o WhatsApp na lista e ligue o interruptor."
+      }
+    }
+  ],
+
+  "confirm": {
+    "en": "The switch next to WhatsApp is ON.",
+    "pt": "O interruptor ao lado do WhatsApp está LIGADO."
+  }
+}

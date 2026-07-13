@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lizzyman04/keepwa/blob/main/guides/schema.json",
+  "title": "KeepWA guide manifest",
+  "description": "A guide backs every `manual-assisted` action: the screens we cannot verify through an API, where the only proof we get is the user telling us they did it. That confirmation is only worth anything if they were looking at a picture of the right screen.",
+  "type": "object",
+  "required": ["id", "status", "steps", "confirm"],
+  "additionalProperties": false,
+
+  "properties": {
+    "$schema": { "type": "string" },
+
+    "id": {
+      "description": "MUST equal the guide's directory path under guides/, e.g. 'vivo/funtouch3/autostart'.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[-.][a-z0-9]+)*(?:/[a-z0-9]+(?:[-.][a-z0-9]+)*)+$"
+    },
+
+    "status": {
+      "description": "draft: written from documentation, screenshots still missing — CI warns but does not fail, and the app labels it as unverified. complete: every step has a real screenshot taken on a real device, and CI fails if one is missing.",
+      "enum": ["draft", "complete"]
+    },
+
+    "romVersions": {
+      "description": "The ROM builds these screenshots were actually taken on. Funtouch/ColorOS/MIUI move their settings screens between releases; a screenshot with no version attached ages into a lie.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["key", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "image": {
+            "description": "Screenshot filename, relative to the guide directory. Required for every step once status is 'complete'.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*\\.(png|webp)$"
+          },
+          "text": { "$ref": "#/$defs/localized" }
+        }
+      }
+    },
+
+    "confirm": {
+      "description": "The question the user answers to close a `user-confirm` action. Phrase it as an observation, not a promise: 'the toggle next to WhatsApp is on' — something they can see — rather than 'you enabled autostart', which they can only claim.",
+      "$ref": "#/$defs/localized"
+    }
+  },
+
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["en"],
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "pt": { "type": "string", "minLength": 1 },
+        "zh": { "type": "string", "minLength": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "hi": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

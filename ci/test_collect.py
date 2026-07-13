@@ -40,11 +40,16 @@ EXPECTED: dict[str, dict] = {
         "region.guess": "cn",
         "region.hasPlayStore": False,
         "whatsapp.installed": True,
+        "whatsapp.businessInstalled": True,
         "whatsapp.versionName": "2.24.1.75",
         "whatsapp.official": None,
         "whatsapp.signatureSha256": None,
         # Doze exists on API 23 and WhatsApp is not on the list. This is the "before" state the
         # whole project is about, and the report has to be able to say it out loud.
+        #
+        # The stub whitelists com.whatsapp.w4b and NOT com.whatsapp. A substring grep matches the
+        # w4b line and reports False as True — wrong in the direction of "nothing to fix here",
+        # which would make the engine skip the one action this phone needed.
         "state.dozeWhitelisted": False,
         # The op does not exist on API 23. null means "we could not ask", which is NOT the same
         # as "denied" — and a report that confuses the two sends a maintainer hunting a
@@ -62,6 +67,10 @@ EXPECTED: dict[str, dict] = {
         "region.hasPlayStore": True,
         "whatsapp.installed": True,
         "whatsapp.businessInstalled": True,
+        # `pm list packages -i com.whatsapp` is a prefix match: the stub returns com.whatsapp.w4b
+        # first, with a different installer. Anything that trusts the ordering reports WhatsApp
+        # Business's installer as WhatsApp's — and `installer` is a signal we reason about, not
+        # decoration.
         "whatsapp.installer": "com.android.vending",
         "whatsapp.official": None,
         "state.dozeWhitelisted": True,

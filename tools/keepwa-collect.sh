@@ -242,7 +242,13 @@ if [ "$WA_INSTALLED" = "yes" ]; then
     on_device "dumpsys package $WA_PKG" > "$WA_DUMP"
     WA_VERSION="$(sed -n 's/.*versionName=\([^ ]*\).*/\1/p' "$WA_DUMP" | head -n 1)"
     WA_VERSION_CODE="$(sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' "$WA_DUMP" | head -n 1)"
-    WA_INSTALLER="$(on_device "pm list packages -i $WA_PKG" | sed -n 's/.*installer=\(.*\)$/\1/p' | head -n 1)"
+    # `pm list packages com.whatsapp` filters by SUBSTRING: it returns com.whatsapp.w4b as well.
+    # Taking the first line would report WhatsApp Business's installer as WhatsApp's on any phone
+    # that has both — and `installer` is a signal we reason about, not decoration. Match the
+    # package exactly.
+    WA_INSTALLER="$(on_device "pm list packages -i $WA_PKG" \
+        | grep -E "^package:${WA_PKG}[[:space:]]" \
+        | sed -n 's/.*installer=\(.*\)$/\1/p' | head -n 1 || true)"
     if [ -z "$WA_INSTALLER" ] || [ "$WA_INSTALLER" = "null" ]; then
         WA_INSTALLER="$(sed -n 's/.*installerPackageName=\(.*\)$/\1/p' "$WA_DUMP" | head -n 1)"
     fi
@@ -299,7 +305,11 @@ DOZE_WHITELISTED="unknown"
 if [ "$WA_INSTALLED" = "yes" ]; then
     doze="$(on_device "dumpsys deviceidle whitelist")"
     if [ -n "$doze" ]; then
-        if printf '%s' "$doze" | grep -q "$WA_PKG"; then
+        # The whitelist prints one 'source,package,uid' line per entry. A substring grep for
+        # com.whatsapp also matches com.whatsapp.w4b — so a phone where only WhatsApp Business is
+        # exempt would be reported as "com.whatsapp is fine", and the engine would skip the one
+        # action that phone actually needed. Anchor on the field boundaries.
+        if printf '%s\n' "$doze" | grep -qE "(^|,)${WA_PKG}(,|$)"; then
             DOZE_WHITELISTED="yes"
         else
             DOZE_WHITELISTED="no"

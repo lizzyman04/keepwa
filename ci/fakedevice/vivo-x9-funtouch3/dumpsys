@@ -1,6 +1,9 @@
 #!/bin/sh
-# API 23: deviceidle exists (Doze arrived in Marshmallow), and WhatsApp is not on the whitelist —
-# which is precisely the state this project exists to change.
+# API 23: deviceidle exists (Doze arrived in Marshmallow). WhatsApp is NOT on the whitelist,
+# which is the state this project exists to change.
+#
+# WhatsApp *Business* IS on it. That is the trap: a substring match for "com.whatsapp" hits the
+# com.whatsapp.w4b line and reports the wrong package as already exempt.
 case "$*" in
     "package com.whatsapp")
         cat <<'DUMP'
@@ -13,7 +16,7 @@ DUMP
         ;;
     "deviceidle whitelist")
         echo "system,com.android.providers.downloads,10012"
-        echo "system,com.google.android.gms,10014"
+        echo "user,com.whatsapp.w4b,10234"
         ;;
     *) ;;
 esac

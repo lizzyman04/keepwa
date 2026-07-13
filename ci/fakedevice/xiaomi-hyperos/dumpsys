@@ -1,0 +1,10 @@
+#!/bin/sh
+case "$*" in
+    "package com.whatsapp")
+        printf '    versionCode=452345 minSdk=21 targetSdk=34\n    versionName=2.24.9.75\n'
+        ;;
+    "deviceidle whitelist")
+        echo "user,com.whatsapp,10234"
+        ;;
+    *) ;;
+esac

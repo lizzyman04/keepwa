@@ -1,0 +1,18 @@
+#!/bin/sh
+# Xiaomi, HyperOS, Android 14 (API 34), Global ROM — already partly remediated.
+cat <<'PROPS'
+[ro.build.fingerprint]: [Xiaomi/fuxi_global/fuxi:14/UKQ1.230804.001/V816.0.6.0.UNBMIXM:user/release-keys]
+[ro.build.id]: [UKQ1.230804.001]
+[ro.build.version.sdk]: [34]
+[ro.build.version.release]: [14]
+[ro.build.version.security_patch]: [2024-05-01]
+[ro.mi.os.version.code]: [1]
+[ro.mi.os.version.name]: [OS1.0.6.0.UNBMIXM]
+[ro.miui.region]: [GLOBAL]
+[ro.miui.ui.version.name]: [V816]
+[ro.product.brand]: [Xiaomi]
+[ro.product.device]: [fuxi]
+[ro.product.locale]: [en-GB]
+[ro.product.manufacturer]: [Xiaomi]
+[ro.product.model]: [23013PC75G]
+PROPS

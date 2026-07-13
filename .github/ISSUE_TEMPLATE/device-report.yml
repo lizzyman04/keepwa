@@ -1,0 +1,92 @@
+name: Device report
+description: Tell us what your phone does — with or without a fix. This is the most useful thing you can contribute.
+title: "[device] "
+labels: ["device-report", "community"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Proprietary ROMs cannot be emulated. Everything this project knows about vivo, OPPO and
+        Xiaomi devices, it knows because someone who owned one sent a report. That is the whole
+        mechanism.
+
+        **Reports where it did NOT work are worth more than reports where it did.** A list of
+        successes is marketing. A list that admits its failures is evidence.
+
+        Run the collector first:
+
+        ```bash
+        ./tools/keepwa-collect.sh            # from a PC, phone connected, USB debugging on
+        ./tools/keepwa-collect.sh --local    # on the phone itself (Termux / adb shell)
+        ```
+
+        It collects no serial number, no IMEI, no phone number and no account identifier — but it
+        is your phone, so open the file and read it before you paste it here.
+
+  - type: textarea
+    id: fingerprint
+    attributes:
+      label: Fingerprint
+      description: Paste the whole `keepwa-report-*.json` file.
+      render: json
+    validations:
+      required: true
+
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What happened?
+      options:
+        - I have not applied anything yet — this is a baseline report
+        - Applied the playbook — WhatsApp now survives in the background
+        - Applied the playbook — WhatsApp still gets killed
+        - Applied the playbook — WhatsApp survives, but the account was banned again
+        - Something in the playbook failed to apply
+    validations:
+      required: true
+
+  - type: textarea
+    id: ban-history
+    attributes:
+      label: Ban history
+      description: >
+        How many times, and how far apart? Roughly how long after installing WhatsApp does it
+        happen? Rough numbers are fine — we are looking for a pattern, not a court record.
+    validations:
+      required: false
+
+  - type: textarea
+    id: survival
+    attributes:
+      label: How long does WhatsApp survive in the background?
+      description: >
+        Before, and after if you applied anything. "Messages stop arriving about 20 minutes after
+        I lock the screen, and they all land at once when I open the app" is a perfect answer —
+        that specific symptom is the ROM freezing the process, and it is exactly what we are
+        looking for.
+    validations:
+      required: false
+
+  - type: textarea
+    id: screens
+    attributes:
+      label: Screens that did not match the guide
+      description: >
+        If a settings screen was called something else, lived somewhere else, or did not exist on
+        your ROM, tell us here — ideally with a screenshot (crop out the status bar). The
+        component names in a playbook move between OTAs, and this is how we find out.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Before you submit
+      options:
+        - label: I opened the JSON file and I am happy for its contents to be public.
+          required: true
+        - label: >
+            My WhatsApp is the official app (from the Play Store, or from whatsapp.com) — not
+            GBWhatsApp, WhatsApp Plus, or another mod. Mods are banned for a different reason and
+            nothing in this project will help with that.
+          required: true

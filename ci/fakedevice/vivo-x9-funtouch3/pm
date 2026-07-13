@@ -1,0 +1,11 @@
+#!/bin/sh
+# No Play Store (CN ROM), no Shizuku, WhatsApp sideloaded — so `installer` is null, which is
+# normal here and must NOT be read as evidence of a mod.
+case "$*" in
+    "path com.whatsapp")            echo "package:/data/app/com.whatsapp-1/base.apk" ;;
+    "path com.whatsapp.w4b")        echo "package:/data/app/com.whatsapp.w4b-1/base.apk" ;;
+    "list packages -i com.whatsapp") echo "package:com.whatsapp  installer=null" ;;
+    "list packages com.android.vending") ;;
+    "list packages moe.shizuku.privileged.api") ;;
+    *) ;;
+esac

@@ -31,17 +31,24 @@ jobs:
       - name: the validator must reject a broken playbook
         run: python3 ci/test_validator.py
 
-  shell:
-    name: lint the collector
+  collector:
+    name: lint and exercise the collector
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: shellcheck
         run: |
-          if compgen -G "tools/*.sh" > /dev/null; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
-            shellcheck --severity=warning tools/*.sh
-          else
-            echo "no shell scripts yet — nothing to lint"
-          fi
-        shell: bash
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          shellcheck --severity=warning tools/*.sh
+
+      # Proprietary ROMs cannot be emulated, so the collector meets its real devices for the
+      # first time in production. What we can pin down is its behaviour on the two cases we
+      # understand: a vivo X9 on API 23 (where `cmd` and RUN_IN_BACKGROUND do not exist at all)
+      # and a HyperOS device on API 34. ci/fakedevice/ stubs getprop/pm/dumpsys onto PATH.
+      - name: the collector must report the fake devices correctly
+        run: python3 ci/test_collect.py

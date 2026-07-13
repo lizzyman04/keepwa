@@ -1,0 +1,22 @@
+#!/bin/sh
+# API 23: deviceidle exists (Doze arrived in Marshmallow). WhatsApp is NOT on the whitelist,
+# which is the state this project exists to change.
+#
+# WhatsApp *Business* IS on it. That is the trap: a substring match for "com.whatsapp" hits the
+# com.whatsapp.w4b line and reports the wrong package as already exempt.
+case "$*" in
+    "package com.whatsapp")
+        cat <<'DUMP'
+Packages:
+  Package [com.whatsapp] (a1b2c3):
+    versionCode=452345 minSdk=21 targetSdk=34
+    versionName=2.24.1.75
+    installerPackageName=null
+DUMP
+        ;;
+    "deviceidle whitelist")
+        echo "system,com.android.providers.downloads,10012"
+        echo "user,com.whatsapp.w4b,10234"
+        ;;
+    *) ;;
+esac

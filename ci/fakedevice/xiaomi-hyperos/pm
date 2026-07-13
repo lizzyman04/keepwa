@@ -1,0 +1,15 @@
+#!/bin/sh
+case "$*" in
+    "path com.whatsapp")     echo "package:/data/app/~~x/com.whatsapp-y/base.apk" ;;
+    "path com.whatsapp.w4b") echo "package:/data/app/~~z/com.whatsapp.w4b-q/base.apk" ;;
+    # `pm list packages` filters by SUBSTRING: asking for com.whatsapp returns w4b as well, and
+    # the platform decides the order. Anything that takes the first line reports the wrong
+    # package's installer.
+    "list packages -i com.whatsapp")
+        echo "package:com.whatsapp.w4b  installer=com.miui.packageinstaller"
+        echo "package:com.whatsapp  installer=com.android.vending"
+        ;;
+    "list packages com.android.vending") echo "package:com.android.vending" ;;
+    "list packages moe.shizuku.privileged.api") echo "package:moe.shizuku.privileged.api" ;;
+    *) ;;
+esac

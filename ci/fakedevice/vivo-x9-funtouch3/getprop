@@ -1,0 +1,20 @@
+#!/bin/sh
+# vivo X9, Funtouch OS 3.0, Android 6.0.1 (API 23) — a CN ROM with no Play Store.
+# This is the device that motivated the project, and the hardest case: `cmd` does not exist
+# here, and RUN_IN_BACKGROUND will not be invented for another two Android releases.
+cat <<'PROPS'
+[ro.build.fingerprint]: [vivo/PD1616/PD1616:6.0.1/MMB29M/compiler05011355:user/release-keys]
+[ro.build.id]: [MMB29M]
+[ro.build.version.sdk]: [23]
+[ro.build.version.release]: [6.0.1]
+[ro.build.version.security_patch]: [2017-05-01]
+[ro.product.brand]: [vivo]
+[ro.product.device]: [PD1616]
+[ro.product.locale]: [zh-CN]
+[ro.product.manufacturer]: [vivo]
+[ro.product.model]: [vivo X9]
+[ro.vivo.os.build.display.id]: [Funtouch OS 3.0]
+[ro.vivo.os.name]: [Funtouch OS]
+[ro.vivo.os.version]: [3.0]
+[ro.vivo.product.overseas]: [no]
+PROPS

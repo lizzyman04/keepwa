@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lizzyman04/keepwa/blob/main/devices/schema.json",
+  "title": "KeepWA device playbook",
+  "description": "Maps (manufacturer, ROM, version range) to the remediation actions that keep WhatsApp alive in the background on that device. Playbooks are DATA: device-specific behaviour belongs here, never in a branch inside the engine.",
+  "type": "object",
+  "required": ["id", "match", "actions"],
+  "additionalProperties": false,
+
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+
+    "id": {
+      "description": "Stable identifier. MUST equal the file's path under devices/ without the .json extension, e.g. 'vivo/funtouch-3.x' for devices/vivo/funtouch-3.x.json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:[-.][a-z0-9]+)*$"
+    },
+
+    "name": {
+      "type": "string",
+      "minLength": 3
+    },
+
+    "description": {
+      "type": "string"
+    },
+
+    "priority": {
+      "description": "Tie-break when several playbooks match one device. Higher wins. A more specific playbook (narrower version range, explicit models) should carry a higher priority than the family-wide fallback.",
+      "type": "integer",
+      "default": 0
+    },
+
+    "sources": {
+      "description": "Where the component names, properties and commands in this playbook actually came from. A playbook whose sources are 'a forum post from 2019' is a playbook nobody can maintain: say so, and say which ROM build you pulled them from.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["what"],
+        "additionalProperties": false,
+        "properties": {
+          "what": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "verifiedOn": {
+            "description": "The ro.build.fingerprint (or ROM version) of the device this was confirmed on. Explicitly null when it has NOT been confirmed on any real device — an unverified source must be able to say so out loud, because the alternative is that it quietly looks like a verified one.",
+            "type": ["string", "null"]
+          },
+          "verifiedAt": { "type": "string", "format": "date" }
+        }
+      }
+    },
+
+    "match": { "$ref": "#/$defs/match" },
+
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/action" }
+    },
+
+    "notes": { "type": "string" }
+  },
+
+  "$defs": {
+    "match": {
+      "description": "The lookup key. Matched against the DeviceProfile the detector builds.",
+      "type": "object",
+      "required": ["manufacturer"],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "romRange": ["romProp"]
+      },
+      "properties": {
+        "manufacturer": {
+          "description": "Build.MANUFACTURER / ro.product.manufacturer, lowercased.",
+          "type": "string",
+          "pattern": "^[a-z0-9_.-]+$"
+        },
+        "brands": {
+          "description": "Optional narrowing by ro.product.brand (realme and OnePlus ride on ColorOS, for instance).",
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "models": {
+          "description": "Optional narrowing by Build.MODEL. Case-insensitive; a trailing '*' is a prefix wildcard.",
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "romProp": {
+          "description": "The system property carrying the ROM version, e.g. ro.vivo.os.version, ro.build.version.opporom, ro.miui.ui.version.name, ro.mi.os.version.name.",
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._]+$"
+        },
+        "romRange": {
+          "description": "Constraints on the value of romProp, ANDed together. ROM versions are NOT semver ('V12.5.1.0.RJBMIXM', 'OS1.0.5.0'): comparison is defined in the engine and pinned by the conformance fixtures, not improvised per implementation.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^(>=|<=|==|!=|>|<)\\s*[0-9A-Za-z][0-9A-Za-z._-]*$"
+          }
+        },
+        "sdkRange": {
+          "description": "[minSdk, maxSdk], inclusive, on Build.VERSION.SDK_INT.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 21, "maximum": 40 }
+        },
+        "region": {
+          "description": "CN ROMs and Global ROMs of the same device behave differently. 'any' when it makes no difference.",
+          "enum": ["cn", "global", "any"],
+          "default": "any"
+        }
+      }
+    },
+
+    "action": {
+      "type": "object",
+      "required": ["id", "title", "tier", "verify"],
+      "additionalProperties": false,
+
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "title": {
+          "description": "Shown to the user. Plain language: this is what a scared person reads at 11pm.",
+          "type": "string",
+          "minLength": 3
+        },
+        "description": { "type": "string" },
+
+        "tier": {
+          "description": "Minimum privilege this action needs. Alternatives are separated by '|' in order of preference: 'shizuku|adb' means use Shizuku when it is available, otherwise ADB. The engine picks the best executor the current environment offers and reports the rest as pending.",
+          "type": "string",
+          "pattern": "^(intent|shizuku|adb|root|manual|manual-assisted)(\\|(intent|shizuku|adb|root|manual|manual-assisted))*$"
+        },
+
+        "type": {
+          "enum": [
+            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+            "OPEN_COMPONENT",
+            "OPEN_APP_DETAILS",
+            "APPOPS_SET",
+            "DEVICE_IDLE_WHITELIST",
+            "SETTINGS_WRITE",
+            "SHELL"
+          ]
+        },
+
+        "intent": {
+          "description": "For actions that open a screen. Proprietary ComponentNames move between ROM versions, so a fallback chain is mandatory in practice: try each in order, catching ActivityNotFoundException.",
+          "type": "object",
+          "required": ["component"],
+          "additionalProperties": false,
+          "properties": {
+            "action": { "type": "string" },
+            "component": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$"
+            },
+            "fallbackComponents": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$"
+              }
+            },
+            "extras": {
+              "type": "object",
+              "additionalProperties": { "type": ["string", "number", "boolean"] }
+            }
+          }
+        },
+
+        "commands": {
+          "description": "Shell commands, run by the shizuku/adb/root executor. Rejected by CI on an intent- or manual-tier action, which has no shell to run them in.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+
+        "undo": {
+          "description": "PLAN §7: every write to system settings records its previous value so `keepwa revert` can restore it. 'read' captures the old value; 'restore' puts it back and MUST contain the {previous} placeholder.",
+          "type": "object",
+          "required": ["read", "restore"],
+          "additionalProperties": false,
+          "properties": {
+            "read": { "type": "string", "minLength": 1 },
+            "restore": { "type": "string", "minLength": 1 }
+          }
+        },
+
+        "guide": {
+          "description": "Directory under guides/ holding guide.json (steps + screenshots per language). Required whenever verify is 'user-confirm': asking 'did you tap the thing?' with no reference screenshot is not verification.",
+          "type": "string",
+          "pattern": "^guides/[a-z0-9/_.-]+/$"
+        },
+
+        "verify": {
+          "description": "How this action proves it worked. An action that cannot state this is not an action, it is a wish.",
+          "enum": [
+            "powermanager.isIgnoring",
+            "appops.query",
+            "settings.query",
+            "deviceidle.query",
+            "package.installed",
+            "user-confirm"
+          ]
+        },
+
+        "verifyArgs": {
+          "description": "Arguments for the verify method. Required arguments per method are enforced by ci/validate_playbooks.py.",
+          "type": "object"
+        },
+
+        "risk": {
+          "description": "low: reversible, standard Android surface. medium: writes a proprietary system setting. high: could destabilise the device. medium and high require an explicit user confirmation AND an undo block.",
+          "enum": ["low", "medium", "high"],
+          "default": "low"
+        },
+
+        "sdkRange": {
+          "description": "Narrows this single action to a subset of the playbook's SDK range (an appops name that only exists from API 26, say).",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 21, "maximum": 40 }
+        },
+
+        "optional": {
+          "description": "true when skipping this action still leaves a working remediation. The engine reports it as pending rather than as a failure.",
+          "type": "boolean",
+          "default": false
+        },
+
+        "notes": { "type": "string" }
+      },
+
+      "anyOf": [
+        { "required": ["type"] },
+        { "required": ["intent"] },
+        { "required": ["commands"] }
+      ],
+
+      "allOf": [
+        {
+          "if": {
+            "properties": { "risk": { "enum": ["medium", "high"] } },
+            "required": ["risk"]
+          },
+          "then": {
+            "required": ["undo"],
+            "$comment": "PLAN §7: no irreversible write to a system setting, ever."
+          }
+        },
+        {
+          "if": {
+            "properties": { "verify": { "const": "user-confirm" } },
+            "required": ["verify"]
+          },
+          "then": {
+            "required": ["guide"],
+            "$comment": "PLAN §5.2: manual actions are confirmed against a reference screenshot, not against the user's memory."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+# collector output — device reports are pasted into issues, never committed raw
+keepwa-report-*.json
+*.local.json
+
+# python (ci/)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# gradle / kotlin (future: core/, app-android/)
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.keystore
+
+# go (future: cli-desktop/)
+/cli-desktop/bin/
+/cli-desktop/dist/
+
+# editors / os
+.idea/
+.vscode/
+.DS_Store
+*.swp

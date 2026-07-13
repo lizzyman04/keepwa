@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  knowledge-base:
+    name: validate playbooks and guides
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ci/requirements.txt
+
+      - run: pip install -r ci/requirements.txt
+
+      # A community PR that breaks the playbook format does not get merged (PLAN §4).
+      - run: python3 ci/validate_playbooks.py
+
+      # The validator must fail on a broken playbook, not just pass on a good one. An
+      # unverified validator is a rubber stamp — so prove it still bites, on every run.
+      - name: the validator must reject a broken playbook
+        run: python3 ci/test_validator.py
+
+  shell:
+    name: lint the collector
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          if compgen -G "tools/*.sh" > /dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+            shellcheck --severity=warning tools/*.sh
+          else
+            echo "no shell scripts yet — nothing to lint"
+          fi
+        shell: bash

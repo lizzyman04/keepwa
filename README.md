@@ -33,10 +33,10 @@ Early. Phase 0 (proof of cause) is not finished — see the open issues. What ex
 
 | Piece | State |
 |---|---|
-| `devices/schema.json` — playbook contract | 🔍 in review (#2) |
-| `devices/vivo/funtouch-3.x.json` — first playbook | 🔍 in review (#2) |
+| `devices/schema.json` — playbook contract | ✅ |
+| `devices/vivo/funtouch-3.x.json` — first playbook | ✅ (unverified on hardware — Phase 0, #8) |
 | `tools/keepwa-collect.sh` — fingerprint collection (`keepwa collect`) | 🔍 in review (#3) |
-| CI: schema + guide + semantic validation | 🔍 in review (#2) |
+| CI: schema + guide + semantic validation | ✅ |
 | `core/` engine, Android APK, desktop CLI | ⛔ not started — blocked on Phase 0 (#8) and the open decisions (#5, #6, #7) |
 
 This table says what is *merged*, not what is planned. If a row is not ✅, the thing is not there.

@@ -1,0 +1,27 @@
+{
+  "$comment": "PLAN §3: if the installed WhatsApp is not the official build, the flow STOPS. A modded WhatsApp (GBWhatsApp, WhatsApp Plus, ...) is banned for a completely different reason, and no background remediation will ever help — so applying one would waste the user's time and hand this project a false negative it did not deserve.",
+
+  "status": "unverified",
+  "$statusMeaning": "The allowlists below are EMPTY on purpose. A signing-certificate digest is a security control: get it wrong one way and mods sail through the gate, get it wrong the other way and legitimate users are told they are running a mod and turned away. It must be derived from a first-party APK and hashed locally — never copied from a blog post, a forum answer, or a language model's memory. Until issue #9 closes, every client MUST report `official: null` (unknown) and MUST NOT report `official: false`. We do not accuse someone of running a mod on the strength of a number we have not checked.",
+
+  "packages": {
+    "com.whatsapp": {
+      "label": "WhatsApp Messenger",
+      "certificates": []
+    },
+    "com.whatsapp.w4b": {
+      "label": "WhatsApp Business",
+      "certificates": []
+    }
+  },
+
+  "$certificateShape": {
+    "$comment": "What each entry must carry once #9 populates this. Signing keys rotate — GET_SIGNING_CERTIFICATES returns a history on API 28+ — so this is a SET of accepted certs, not one string, and every entry says where it came from so the next person can re-derive it instead of trusting us.",
+    "sha256": "uppercase hex, colon-separated",
+    "sha1": "uppercase hex, colon-separated",
+    "source": "where the APK came from (e.g. whatsapp.com/android, Play Store)",
+    "apkVersion": "versionName of the APK the cert was extracted from",
+    "extractedAt": "YYYY-MM-DD",
+    "extractedWith": "apksigner verify --print-certs <apk>"
+  }
+}

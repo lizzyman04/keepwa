@@ -1,0 +1,19 @@
+#!/bin/sh
+# API 23: deviceidle exists (Doze arrived in Marshmallow), and WhatsApp is not on the whitelist —
+# which is precisely the state this project exists to change.
+case "$*" in
+    "package com.whatsapp")
+        cat <<'DUMP'
+Packages:
+  Package [com.whatsapp] (a1b2c3):
+    versionCode=452345 minSdk=21 targetSdk=34
+    versionName=2.24.1.75
+    installerPackageName=null
+DUMP
+        ;;
+    "deviceidle whitelist")
+        echo "system,com.android.providers.downloads,10012"
+        echo "system,com.google.android.gms,10014"
+        ;;
+    *) ;;
+esac

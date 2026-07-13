@@ -1,0 +1,9 @@
+#!/bin/sh
+case "$*" in
+    "path com.whatsapp")     echo "package:/data/app/~~x/com.whatsapp-y/base.apk" ;;
+    "path com.whatsapp.w4b") echo "package:/data/app/~~z/com.whatsapp.w4b-q/base.apk" ;;
+    "list packages -i com.whatsapp") echo "package:com.whatsapp  installer=com.android.vending" ;;
+    "list packages com.android.vending") echo "package:com.android.vending" ;;
+    "list packages moe.shizuku.privileged.api") echo "package:moe.shizuku.privileged.api" ;;
+    *) ;;
+esac

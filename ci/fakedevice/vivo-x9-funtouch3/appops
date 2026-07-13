@@ -1,0 +1,5 @@
+#!/bin/sh
+# API 23. RUN_IN_BACKGROUND does not exist until Oreo (API 26), so the op is unknown here.
+# The honest answer is silence — "we could not ask" — not "denied".
+echo "Unknown operation: $3" >&2
+exit 1

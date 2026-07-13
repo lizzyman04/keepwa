@@ -1,0 +1,7 @@
+#!/bin/sh
+# API 34: `cmd` exists and the background ops are real.
+case "$*" in
+    "appops get com.whatsapp RUN_IN_BACKGROUND")     echo "RUN_IN_BACKGROUND: allow" ;;
+    "appops get com.whatsapp RUN_ANY_IN_BACKGROUND") echo "RUN_ANY_IN_BACKGROUND: allow" ;;
+    *) ;;
+esac

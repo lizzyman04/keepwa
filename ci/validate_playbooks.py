@@ -139,12 +139,23 @@ def check_action(action: dict, playbook_sdk: list[int] | None, where: str) -> No
         error(at, "type is OPEN_COMPONENT but no `intent` is declared")
     if atype == "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" and "intent" not in tiers:
         error(at, "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS is a zero-privilege system dialog; its tier should be 'intent'")
-    if atype == "SETTINGS_WRITE" and "undo" not in action:
-        error(at, "writes a system setting with no `undo` — PLAN §7 forbids an irreversible write")
+    if atype in {"SETTINGS_WRITE", "APPOPS_SET"} and "undo" not in action:
+        error(at, f"{atype} changes state on the user's phone with no `undo` — PLAN §7 forbids an irreversible write")
 
-    undo = action.get("undo")
-    if undo and "{previous}" not in undo["restore"]:
-        error(at, "undo.restore does not contain the {previous} placeholder, so it cannot restore anything")
+    undo = action.get("undo", [])
+    for i, entry in enumerate(undo):
+        if "{previous}" not in entry["restore"]:
+            error(at, f"undo[{i}].restore has no {{previous}} placeholder, so it cannot restore anything")
+
+    # One undo entry per piece of state the action changes. An action that runs two commands and
+    # carries one undo entry will report a restore it did not perform — which is worse than
+    # admitting up front that it cannot revert.
+    if undo and commands and len(undo) < len(commands):
+        error(
+            at,
+            f"runs {len(commands)} command(s) but declares only {len(undo)} undo entr(y/ies) — "
+            "`keepwa revert` would silently leave the rest applied",
+        )
 
     verify = action["verify"]
     required = REQUIRED_VERIFY_ARGS.get(verify, set())

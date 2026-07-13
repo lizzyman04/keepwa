@@ -50,7 +50,8 @@
         "expect": "whitelisted"
       },
       "sdkRange": [23, 28],
-      "risk": "low"
+      "risk": "low",
+      "notes": "No `undo` block: this action changes list membership, not a value, and the {read, restore} model only expresses values. Reverting it means running `dumpsys deviceidle whitelist -com.whatsapp` if the package was not already on the list — see #16. Low risk in the meantime, because a stale Doze exemption harms nobody."
     },
 
     {
@@ -63,6 +64,16 @@
         "cmd appops set com.whatsapp RUN_IN_BACKGROUND allow",
         "cmd appops set com.whatsapp RUN_ANY_IN_BACKGROUND allow"
       ],
+      "undo": [
+        {
+          "read": "cmd appops get com.whatsapp RUN_IN_BACKGROUND",
+          "restore": "cmd appops set com.whatsapp RUN_IN_BACKGROUND {previous}"
+        },
+        {
+          "read": "cmd appops get com.whatsapp RUN_ANY_IN_BACKGROUND",
+          "restore": "cmd appops set com.whatsapp RUN_ANY_IN_BACKGROUND {previous}"
+        }
+      ],
       "verify": "appops.query",
       "verifyArgs": {
         "package": "com.whatsapp",
@@ -71,7 +82,7 @@
       },
       "sdkRange": [26, 28],
       "risk": "low",
-      "notes": "Deliberately separate from deviceidle-whitelist and deliberately gated to API 26+. RUN_IN_BACKGROUND and RUN_ANY_IN_BACKGROUND arrived with Oreo's background execution limits, and `cmd` does not exist on API 23 at all. Lumping these two actions together — as PLAN.md §4 does — means the whole action fails on the vivo X9 (API 23), which is the exact device this playbook exists for."
+      "notes": "Deliberately separate from deviceidle-whitelist and deliberately gated to API 26+. RUN_IN_BACKGROUND and RUN_ANY_IN_BACKGROUND arrived with Oreo's background execution limits, and `cmd` does not exist on API 23 at all. Lumping these two actions together — as PLAN.md §4 does — means the whole action fails on the vivo X9 (API 23), which is the exact device this playbook exists for. Two commands, so two undo entries: `cmd appops get` prints '<OP>: <mode>', and {previous} is that mode."
     },
 
     {
@@ -103,10 +114,12 @@
       "commands": [
         "settings put system vivo_high_power_bg_limit 0"
       ],
-      "undo": {
-        "read": "settings get system vivo_high_power_bg_limit",
-        "restore": "settings put system vivo_high_power_bg_limit {previous}"
-      },
+      "undo": [
+        {
+          "read": "settings get system vivo_high_power_bg_limit",
+          "restore": "settings put system vivo_high_power_bg_limit {previous}"
+        }
+      ],
       "verify": "settings.query",
       "verifyArgs": {
         "namespace": "system",

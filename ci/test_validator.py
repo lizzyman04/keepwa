@@ -58,10 +58,20 @@ CASES: list[tuple[str, callable, str]] = [
     ),
     (
         "an undo that cannot restore the previous value",
-        lambda tree, doc: action(doc, "vivo-highbg-limit")["undo"].update(
+        lambda tree, doc: action(doc, "vivo-highbg-limit")["undo"][0].update(
             {"restore": "settings put system vivo_high_power_bg_limit 1"}
         ),
         "{previous}",
+    ),
+    (
+        "an action that changes more state than it can undo",
+        lambda tree, doc: action(doc, "appops-background")["undo"].pop(),
+        "silently leave the rest applied",
+    ),
+    (
+        "an appops write with no undo at all",
+        lambda tree, doc: action(doc, "appops-background").pop("undo"),
+        "no `undo`",
     ),
     (
         "a user-confirm action with no guide",

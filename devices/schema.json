@@ -188,13 +188,17 @@
         },
 
         "undo": {
-          "description": "PLAN §7: every write to system settings records its previous value so `keepwa revert` can restore it. 'read' captures the old value; 'restore' puts it back and MUST contain the {previous} placeholder.",
-          "type": "object",
-          "required": ["read", "restore"],
-          "additionalProperties": false,
-          "properties": {
-            "read": { "type": "string", "minLength": 1 },
-            "restore": { "type": "string", "minLength": 1 }
+          "description": "PLAN §7: everything we change on someone's phone can be put back. ONE ENTRY PER PIECE OF STATE THE ACTION CHANGES — an action running two commands needs two entries, or `keepwa revert` will report a restore it did not perform. 'read' captures the old value before we write; 'restore' puts it back and MUST contain the {previous} placeholder.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["read", "restore"],
+            "additionalProperties": false,
+            "properties": {
+              "read": { "type": "string", "minLength": 1 },
+              "restore": { "type": "string", "minLength": 1 }
+            }
           }
         },
 
@@ -222,7 +226,7 @@
         },
 
         "risk": {
-          "description": "low: reversible, standard Android surface. medium: writes a proprietary system setting. high: could destabilise the device. medium and high require an explicit user confirmation AND an undo block.",
+          "description": "low: reversible, standard Android surface. medium: writes a proprietary system setting. high: could destabilise the device. medium and high require an explicit user confirmation AND an undo entry for every piece of state they change.",
           "enum": ["low", "medium", "high"],
           "default": "low"
         },

@@ -41,6 +41,15 @@ not exist — Oreo invented it three years later. The report says `null`, not `"
 that flattens those two into each other sends a maintainer hunting for a permission that was
 never there.
 
+The first real device the collector ever ran on — a vivo X7Plus on Android 5.1.1 (API 22) — made
+the point sharper than any fake had. It is *below Doze*: `dumpsys deviceidle` answers `Can't find
+service: deviceidle`. An early build read that non-empty error as "the whitelist, and WhatsApp is
+not on it" and reported `dozeWhitelisted: false` — which would have told the engine to grant a
+Doze exemption on a phone that has no Doze. The honest answer is `null`: there was nothing to ask.
+The device caught the bug the same day it was connected, which is exactly what
+[`docs/rom-alternatives.md`](rom-alternatives.md) and every note in here mean by "the first real
+report is worth more than the entire test suite".
+
 **`official` is always `null`, for now.** The signing certificate baseline in
 [`devices/whatsapp-signatures.json`](../devices/whatsapp-signatures.json) is deliberately empty
 until it is derived from a first-party APK (issue #9). Until then, no client may claim your
@@ -57,10 +66,13 @@ screenshot and the user's own eyes instead.
 ## Is it tested, if nobody here owns a vivo X9?
 
 Yes, as far as it honestly can be. `ci/fakedevice/` stubs `getprop`, `pm`, `dumpsys` and `cmd`
-onto `PATH`, so the collector can be run against a simulated vivo X9 on API 23 and a simulated
-HyperOS device on API 34, and `ci/test_collect.py` checks it reports both correctly. The API-23
-stub has **no `cmd` binary at all** — because that device does not have one — so a collector that
-reaches for `cmd` fails CI instead of failing on a stranger's phone.
+onto `PATH`, so the collector can be run against three simulated devices — a vivo X7Plus on API
+22, a vivo X9 on API 23, and a HyperOS device on API 34 — and `ci/test_collect.py` checks it
+reports all three correctly. The two vivo stubs have **no `cmd` binary at all** — because those
+devices do not have one — so a collector that reaches for `cmd` fails CI instead of failing on a
+stranger's phone.
 
-That is not the same as having run it on the real thing. Nothing is. Which is why the first real
-device report is worth more than the entire test suite.
+The API-22 stub is not hypothetical: it is a faithful copy of a real vivo X7Plus (public ROM and
+model properties only — the collector strips serial, IMEI and account, so there is nothing else in
+it), built the day that device found two bugs no fake had. That is what having run it on the real
+thing buys, and it is why the first real device report is worth more than the entire test suite.

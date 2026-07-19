@@ -1,0 +1,24 @@
+#!/bin/sh
+# API 22 = Lollipop. There is no deviceidle service — Doze does not exist until API 23 — so
+# `dumpsys deviceidle whitelist` answers with an error, ON STDOUT, exactly as the real device
+# did (adb merges the device's stderr into the stream the collector reads).
+#
+# THIS IS THE TRAP. The error line is non-empty. A collector that reads any non-empty answer as
+# "the whitelist, and WhatsApp is not on it" reports dozeWhitelisted=false — telling the engine
+# to grant a Doze exemption on a phone that has no Doze. The correct answer is null: we could not
+# ask, because there was nothing to ask.
+case "$*" in
+    "package com.whatsapp")
+        cat <<'DUMP'
+Packages:
+  Package [com.whatsapp] (a1b2c3):
+    versionCode=262708500 minSdk=21 targetSdk=35
+    versionName=2.26.27.85
+    installerPackageName=com.android.vending
+DUMP
+        ;;
+    "deviceidle whitelist"|"deviceidle")
+        echo "Can't find service: deviceidle"
+        ;;
+    *) ;;
+esac

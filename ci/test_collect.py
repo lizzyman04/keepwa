@@ -2,9 +2,13 @@
 """Run the collector against fake devices and check what it says about them.
 
 Proprietary ROMs cannot be emulated, so the collector will always meet its real devices for the
-first time in production. What we *can* pin down is its behaviour on the two cases that matter
-most, and that we already understand well enough to write down:
+first time in production. What we *can* pin down is its behaviour on the cases that matter most,
+and that we already understand well enough to write down:
 
+  * a vivo X7Plus on Funtouch 2.5 (API 22, Global) — a REAL device a maintainer connected, the
+    first the collector ever met on hardware. It is below Doze (API 23) and below the
+    background-execution appops (API 26): the features simply do not exist, and it caught two
+    bugs where the collector reported their absence as "no"/"unsupported" instead of null;
   * a vivo X9 on Funtouch 3 (API 23, CN, no Play Store) — the device that motivated the project,
     and the one where half the modern Android surface simply does not exist;
   * a Xiaomi on HyperOS (API 34, Global) — already partly remediated, so the collector must
@@ -54,6 +58,35 @@ EXPECTED: dict[str, dict] = {
         # The op does not exist on API 23. null means "we could not ask", which is NOT the same
         # as "denied" — and a report that confuses the two sends a maintainer hunting a
         # permission that was never there.
+        "state.appops.RUN_IN_BACKGROUND": None,
+        "state.appops.RUN_ANY_IN_BACKGROUND": None,
+        "capabilities.shizukuInstalled": False,
+    },
+    "vivo-x7plus-funtouch2": {
+        # A REAL vivo X7Plus (PD1603) a maintainer connected — the first device the collector met
+        # on hardware, and it immediately caught two bugs no fake had. It is Android 5.1.1 (API
+        # 22): below Doze (API 23) and below the background-execution appops (API 26). The whole
+        # test is that "the feature does not exist here" reports as null, never as "no"/"unsupported".
+        "device.manufacturer": "vivo",
+        "device.model": "vivo X7Plus",
+        "android.sdk": 22,
+        "rom.family": "vivo-funtouch",
+        "rom.props.ro.vivo.os.version": "2.5",
+        # Play Store present, no CN signal -> global.
+        "region.guess": "global",
+        "region.hasPlayStore": True,
+        "whatsapp.installed": True,
+        "whatsapp.businessInstalled": False,
+        "whatsapp.versionName": "2.26.27.85",
+        "whatsapp.installer": "com.android.vending",
+        "whatsapp.official": None,
+        # Trap 1: `dumpsys deviceidle whitelist` answers 'Can't find service: deviceidle' — a
+        # non-empty error, not an empty whitelist. Reading it as "no" (dozeWhitelisted=false) tells
+        # the engine to grant a Doze exemption on a phone with no Doze. It must be null.
+        "state.dozeWhitelisted": None,
+        # Trap 2: the appops op does not exist AND the shell cannot read it (SecurityException).
+        # Both mean "could not ask" = null. A string like "unsupported" would be a state the engine
+        # might act on — the exact `null`-is-not-`false` collapse CLAUDE.md forbids.
         "state.appops.RUN_IN_BACKGROUND": None,
         "state.appops.RUN_ANY_IN_BACKGROUND": None,
         "capabilities.shizukuInstalled": False,
@@ -151,7 +184,7 @@ def main() -> int:
         print(f"\n{failures} failure(s).", file=sys.stderr)
         return 1
 
-    print("\nthe collector reports both fake devices correctly.")
+    print(f"\nthe collector reports all {len(EXPECTED)} fake devices correctly.")
     return 0
 
 

@@ -1,8 +1,38 @@
 # Phase 0 — vivo X7Plus recurrent-ban diagnosis (X7Plus vs X9)
 
-**Status:** diagnosis complete for the two-device comparison. No playbook or remediation written.
-This document finds the cause; it does not assume it. The X9 diff **refuted the leading
-hypothesis** — recorded honestly below.
+**Status: VERDICT REACHED — cause identified, not remediable for this device class.** No playbook
+or remediation written, and none will be for this device. This document finds the cause; it does
+not assume it. The X9 diff **refuted one hypothesis** and the owner's SIM test **refuted another**,
+both recorded honestly below.
+
+---
+
+## Verdict (Phase 0, issue #8)
+
+The device owner ran the one test adb could not: **swap the SIM / change the number.** Result:
+
+- The ban is **device-bound and idempotent to the phone number.** Swapping SIMs on the X7Plus does
+  not change the outcome; a number that gets banned on the X7Plus works fine on another phone.
+
+This **kills H3 (account-side).** The number is not the cause. Combined with everything the adb diff
+established, the cause is that **the X7Plus itself is classified as untrusted** by WhatsApp's
+anti-abuse — most likely the **API-22 integrity floor (H1):** an Android 5.1.1 device cannot pass
+modern device attestation and sits under WhatsApp's effective support floor. (H2, the privileged
+`/system` preload, may contribute but is not separable here and is not the primary explanation.)
+
+Two consequences, stated plainly:
+
+1. **This is not the problem KeepWA targets.** KeepWA exists for the *background-kill* case — a ROM
+   suspending a WhatsApp that the OS would otherwise let run. This device is not being killed into a
+   ban; it is being *classified* into one, before any background management is even in play.
+2. **It is not OS-config-remediable.** You cannot upgrade Android 5.1.1 in place, and you cannot
+   re-attest a device the platform will not certify. There is no setting the engine could flip.
+
+**Routing:** this device class → [`../rom-alternatives.md`](../rom-alternatives.md). The honest
+answer is a newer device (or a custom ROM that raises the API level), not a KeepWA remediation. See
+that page's *"Device is classified untrusted (old-OS integrity floor)"* section.
+
+The rest of this document is the evidence trail that led here.
 
 **The puzzle (from the device owner):** two vivo phones, both Funtouch, both with the same
 aggressive background killer. On the **vivo X9**, official WhatsApp runs fine and is never banned.
@@ -132,7 +162,10 @@ number entirely).
 
 ## Hypotheses, RE-RANKED after the diff
 
-### H1 (new top) — OS-version integrity floor: API 22 cannot attest, API 27 can *(evidence-backed, but not OS-config-remediable)*
+### H1 — OS-version integrity floor: API 22 cannot attest, API 27 can *(CONFIRMED as the cause; not OS-config-remediable)*
+> **Confirmed by the owner's SIM test:** the ban is device-bound and number-idempotent (see Verdict
+> above). With the account-side explanation (H3) eliminated, the untrusted-device classification —
+> most plausibly the API-22 integrity floor — is what remains.
 The cleanest surviving device difference. Android 5.1.1 (API 22, 2015) is below the level modern
 **Play Integrity / device attestation** works at, and at/under WhatsApp's effective support floor;
 Android 8.1 (API 27) passes. WhatsApp anti-abuse can weight an old, un-attestable device. Compounding
@@ -152,16 +185,11 @@ mechanism to trigger WhatsApp's *account* anti-abuse, so confidence it is causal
   API 22) to separate this axis from H1. None on hand.
 - **Kill:** effectively killed if H3 (number) or H1 (OS) fully explains the pattern.
 
-### H3 — the number/account, not the device *(the critical unknown — needs the owner)*
-The X7Plus is **Movitel-only**; the X9 carries **Vodacom + Movitel**. If the two phones' WhatsApp
-accounts are on **different numbers**, or the X7Plus number is a distrusted/recycled Movitel range,
-or it is re-registered after every ban, the cause is account-side and no OS change will fix it.
-- **Confirm (ask the owner — adb cannot):**
-  1. Is the X7Plus WhatsApp on the **same** number as the X9, or a **different** SIM?
-  2. On the X9, is WhatsApp registered on the **Vodacom** or the **Movitel** number?
-  3. How often is the X7Plus number re-registered after a ban? Bought recently / second-hand?
-- **Kill:** if the *same* number is banned on the X7Plus and fine on the X9 → cause is the device
-  (promotes H1), not the number.
+### H3 — the number/account, not the device *(REFUTED by the owner's SIM test)*
+The X7Plus is Movitel-only; the X9 is dual-SIM — so this was the open question. The owner settled it:
+**swapping the SIM does not change the ban, and a number banned on the X7Plus works on another
+phone.** The ban does not follow the number; it follows the device. H3 is **killed** — the cause is
+not account-side. This is what promoted H1 to the confirmed cause.
 
 ### H4 — engineering / uncertified firmware *(REFUTED as a differentiator)*
 Both phones run engineering-stamped generic images; only one is banned. Removed. (Uncertified-ness
@@ -176,26 +204,22 @@ contribute via connection instability, but it is no longer the front-runner.
 
 ---
 
-## Bottom line and next steps
+## Bottom line
 
-The diff earned its keep: it **killed the mod hypothesis** (same official binary, two devices) and
-**refuted the engineering-firmware hypothesis** (both are engineering builds). What remains is a
-two-way split that Phase 0 must resolve before any code is written:
+Three hypotheses fell, in order, each to a different test:
 
-- **If H3 (number) is the cause** — likely if the X7Plus is on a different / distrusted Movitel number
-  — then this is **account-side and not OS-remediable**. KeepWA's honest role becomes diagnosis + ROM
-  guidance, not a fix.
-- **If H1 (OS-version integrity) is the cause** — likely if the *same* number is banned on the X7Plus
-  and fine on the X9 — then it is **device-side but still not OS-config-remediable**: Android 5.1.1
-  cannot be attested or upgraded in place.
+- **Mod** — killed by the signing cert (same official binary on both phones).
+- **Engineering / re-packed firmware** — refuted by the X9 diff (the healthy phone is engineering too).
+- **Number / account (H3)** — refuted by the owner's SIM test (the ban is number-idempotent).
 
-Either way, the current evidence points *away* from "a background-management config the engine can
-flip." That is the single most important thing to establish before Phase 0 greenlights building the
-app, and it is exactly what `PLAN.md` §11 / issue #8 asks Phase 0 to decide.
+What survives is **H1: the device is classified untrusted, most plausibly by the API-22 integrity
+floor.** It is device-bound, it is not the background-kill case KeepWA targets, and it is **not
+OS-config-remediable** — there is no setting the engine could flip, and the OS cannot be upgraded in
+place.
 
-**Next:**
-1. **Ask the owner the H3 questions above.** This can settle the whole thing independent of hardware.
-2. **Guided screenshots on both phones:** Play Protect certification (H1) and iManager autostart /
-   high-background (H5) — the states adb cannot reach.
-3. Only after 1–2: decide whether the X7Plus ban is remediable at all, or whether the honest answer
-   is `docs/rom-alternatives.md`.
+This is a *result*, not a dead end. Phase 0 (#8) asked whether the ROM background killer is the
+cause worth building an engine against. For this device the answer is **no** — the honest output is
+diagnosis plus [`../rom-alternatives.md`](../rom-alternatives.md), which is exactly the outcome the
+project committed to reporting truthfully rather than papering over. The background-kill case that
+KeepWA *does* target remains real and unproven — it now needs a **clean test device** (a modern,
+attestable phone on an aggressive ROM) to validate against, not this one.

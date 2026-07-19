@@ -1,0 +1,12 @@
+#!/bin/sh
+# RUN_IN_BACKGROUND / RUN_ANY_IN_BACKGROUND are API 26. On API 22 the op name is unknown, AND a
+# stock shell here lacks GET_APP_OPS_STATS — so the real device answered with BOTH an "Unknown
+# operation string" error and a SecurityException, on stdout (adb-merged). Neither is a value.
+#
+# The second trap: a collector that funnels this into a string like "unsupported" has invented a
+# state the engine might act on. Both answers mean the same thing the API-23 case means — we
+# could not ask — and that is null.
+echo "Error: Unknown operation string: $3"
+echo "java.lang.SecurityException: uid 2000 does not have android.permission.GET_APP_OPS_STATS."
+echo "	at android.os.Parcel.readException(Parcel.java:1574)"
+exit 0

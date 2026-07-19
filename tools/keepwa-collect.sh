@@ -302,8 +302,17 @@ fi
 log "reading current background-restriction state..."
 
 DOZE_WHITELISTED="unknown"
-if [ "$WA_INSTALLED" = "yes" ]; then
+# Doze (deviceidle) arrived in API 23. Below that the service does not exist and `dumpsys
+# deviceidle whitelist` answers 'Can't find service: deviceidle' — which is NOT an empty
+# whitelist, it is the absence of the whole feature. Reading it as "no" would tell the engine
+# WhatsApp needs a Doze exemption on a phone that has no Doze to be exempt from. So we only ask
+# where the feature can exist, and we treat a service-absent answer as "could not ask" -> null.
+if [ "$WA_INSTALLED" = "yes" ] && [ "${SDK:-0}" -ge 23 ] 2>/dev/null; then
     doze="$(on_device "dumpsys deviceidle whitelist")"
+    case "$doze" in
+        # A ROM can strip deviceidle even at API 23+; the string, not just the SDK, is the proof.
+        *"Can't find service"*|*"Unknown command"*) doze="" ;;
+    esac
     if [ -n "$doze" ]; then
         # The whitelist prints one 'source,package,uid' line per entry. A substring grep for
         # com.whatsapp also matches com.whatsapp.w4b — so a phone where only WhatsApp Business is
@@ -333,8 +342,12 @@ appop() {
         *ignore*) echo "ignore" ;;
         *deny*) echo "deny" ;;
         *default*) echo "default" ;;
-        "") echo "" ;;
-        *) echo "unsupported" ;;
+        # Everything else — empty, 'Unknown operation string' (the op does not exist on this
+        # API), or a SecurityException (a stock shell without GET_APP_OPS_STATS cannot read it on
+        # some old ROMs) — is "we could not ask", which is null. It is NOT a value the engine can
+        # act on, and it must never be mistaken for "deny". Emitting a string like "unsupported"
+        # here would be exactly that mistake with a friendlier face.
+        *) echo "" ;;
     esac
 }
 

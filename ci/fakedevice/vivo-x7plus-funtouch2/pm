@@ -1,0 +1,10 @@
+#!/bin/sh
+# A global unit: Play Store present, WhatsApp installed from it, no Business, no Shizuku.
+case "$*" in
+    "path com.whatsapp")            echo "package:/data/app/com.whatsapp-1/base.apk" ;;
+    "path com.whatsapp.w4b")        ;;
+    "list packages -i com.whatsapp") echo "package:com.whatsapp  installer=com.android.vending" ;;
+    "list packages com.android.vending") echo "package:com.android.vending" ;;
+    "list packages moe.shizuku.privileged.api") ;;
+    *) ;;
+esac

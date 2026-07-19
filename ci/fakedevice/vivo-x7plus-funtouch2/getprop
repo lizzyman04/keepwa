@@ -1,0 +1,22 @@
+#!/bin/sh
+# vivo X7Plus, Funtouch OS 2.5, Android 5.1.1 (API 22) — a REAL device a maintainer connected,
+# and the first the collector ever met on hardware. It is a harder floor than the X9 fake: this
+# is Lollipop, below Doze (API 23) and below the background-execution appops (API 26). Half the
+# state the modern collector reaches for does not exist here at all, and the honest report says
+# so with null — never with "no" or "unsupported".
+cat <<'PROPS'
+[ro.build.fingerprint]: [vivo/PD1603/PD1603:5.1.1/LMY47V/compiler10071102:user/release-keys]
+[ro.build.id]: [LMY47V]
+[ro.build.version.sdk]: [22]
+[ro.build.version.release]: [5.1.1]
+[ro.build.version.security_patch]: [2016-06-01]
+[ro.product.brand]: [vivo]
+[ro.product.device]: [PD1603]
+[ro.product.locale]: [en]
+[ro.product.manufacturer]: [vivo]
+[ro.product.model]: [vivo X7Plus]
+[ro.vivo.os.build.display.id]: [Funtouch OS_2.5.1]
+[ro.vivo.os.name]: [Funtouch]
+[ro.vivo.os.version]: [2.5]
+[ro.vivo.product.version]: [PD1603_A_19.13.9]
+PROPS
